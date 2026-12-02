@@ -123,11 +123,15 @@ def run_single(category: str, experiment: str, condition: str,
                model_name: str, hyperparams: dict,
                eval_only: bool = False,
                base_model_name: str = None,
-               seed_subdir: int = None) -> Dict:
+               seed_subdir: int = None,
+               output_suffix: str = None) -> Dict:
     """단일 (카테고리, 실험, 조건, 모델) 조합 실행
-    seed_subdir이 주어지면 출력 경로에 seed 하위 폴더 생성 (다중 seed 학습용)"""
+    seed_subdir이 주어지면 출력 경로에 seed 하위 폴더 생성 (다중 seed 학습용)
+    output_suffix가 주어지면 seed 디렉토리에 _suffix 붙임 (parallel ablation 용)"""
     base_model = base_model_name or model_name
     output_dir = get_output_dir(experiment, condition, category, model_name, seed=seed_subdir)
+    if output_suffix:
+        output_dir = Path(str(output_dir) + f"_{output_suffix}")
     model_info = get_model_info(base_model)
 
     print(f"\n{'='*70}")
@@ -263,6 +267,8 @@ def main():
                         help='Early stopping patience (eval 횟수)')
     parser.add_argument('--tag', type=str, default=None,
                         help='결과 저장 경로에 태그 추가 (예: bs4_lr5e-4)')
+    parser.add_argument('--output-suffix', type=str, default=None,
+                        help='seed{N} 디렉토리 뒤에 _suffix 붙임 (parallel ablation 용, 예: lr5e5)')
     parser.add_argument('--multi-seed', action='store_true',
                         help='다중 시드 학습 (config.MULTI_SEEDS의 시드 목록으로 반복 실행)')
     parser.add_argument('--skip-existing', action='store_true',
@@ -381,6 +387,7 @@ def main():
                             eval_only=args.eval_only,
                             base_model_name=model if args.tag else None,
                             seed_subdir=seed,  # 항상 seed{N}/ 하위 폴더 생성
+                            output_suffix=args.output_suffix,
                         )
                         all_results.append(result)
                         # 각 condition 끝날 때마다 master json에 즉시 저장 (도중 끊김 대비)

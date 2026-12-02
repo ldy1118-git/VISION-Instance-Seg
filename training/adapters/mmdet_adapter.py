@@ -179,9 +179,20 @@ class MMDetAdapter(ModelAdapter):
         self._eval_period_epochs = eval_period_epochs
         self._patience = patience
 
-        print(f"  Max epochs: {max_epochs}")
-        print(f"  Eval every {eval_period_epochs} epochs")
-        print(f"  Early stopping patience: {patience} evals ({patience * eval_period_epochs} epochs)")
+        # DDP 감지: torchrun 으로 띄우면 WORLD_SIZE/LOCAL_RANK 등이 세팅됨
+        world_size = int(os.environ.get("WORLD_SIZE", 1))
+        local_rank = int(os.environ.get("LOCAL_RANK", 0))
+        rank = int(os.environ.get("RANK", 0))
+        self._rank = rank
+        self._world_size = world_size
+
+        is_rank0 = rank == 0
+        if is_rank0:
+            print(f"  Max epochs: {max_epochs}")
+            print(f"  Eval every {eval_period_epochs} epochs")
+            print(f"  Early stopping patience: {patience} evals ({patience * eval_period_epochs} epochs)")
+            if world_size > 1:
+                print(f"  DDP: world_size={world_size}, local_rank={local_rank}")
 
         cfg.work_dir = str(output_dir)
         cfg.seed = hyperparams.get("seed", 42)
@@ -190,19 +201,27 @@ class MMDetAdapter(ModelAdapter):
         pretrained_url = self.model_info.get("weights")
         if pretrained_url:
             cfg.load_from = pretrained_url
-            print(f"  Pretrained: {pretrained_url.split('/')[-1]}")
+            if is_rank0:
+                print(f"  Pretrained: {pretrained_url.split('/')[-1]}")
         else:
             cfg.load_from = None
-            print("  ⚠️  Pretrained 없음 — 랜덤 초기화")
+            if is_rank0:
+                print("  ⚠️  Pretrained 없음 — 랜덤 초기화")
 
-        # GPU 설정
-        cfg.gpu_ids = [0]
+        # GPU / launcher 설정
+        if world_size > 1:
+            cfg.launcher = "pytorch"
+            cfg.gpu_ids = [local_rank]
+        else:
+            cfg.launcher = "none"
+            cfg.gpu_ids = [0]
 
         self.runner_cfg = cfg
 
-        # config 저장
-        cfg.dump(str(output_dir / "config.py"))
-        print(f"  Config saved: {output_dir / 'config.py'}")
+        # config 저장 (rank0만)
+        if is_rank0:
+            cfg.dump(str(output_dir / "config.py"))
+            print(f"  Config saved: {output_dir / 'config.py'}")
 
     def _update_num_classes(self, cfg):
         """모델별 num_classes 업데이트"""
@@ -301,14 +320,14 @@ class MMDetAdapter(ModelAdapter):
                 if isinstance(v, (int, float)):
                     flat_results[k] = float(v)
 
-        # 저장
-        eval_output = Path(self.output_dir) / "eval_results"
-        eval_output.mkdir(parents=True, exist_ok=True)
-        results_file = eval_output / "results.json"
-        with open(results_file, 'w') as f:
-            json.dump(flat_results, f, indent=2)
-
-        print(f"  평가 결과 저장: {results_file}")
+        # 저장 (DDP에서는 rank0만 씀 — race 방지)
+        if int(os.environ.get("RANK", 0)) == 0:
+            eval_output = Path(self.output_dir) / "eval_results"
+            eval_output.mkdir(parents=True, exist_ok=True)
+            results_file = eval_output / "results.json"
+            with open(results_file, 'w') as f:
+                json.dump(flat_results, f, indent=2)
+            print(f"  평가 결과 저장: {results_file}")
         return flat_results
 
     def get_final_model_path(self) -> Optional[Path]:

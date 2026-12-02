@@ -1,3 +1,10 @@
+# External repo symlinks (jjh0709's gitrepo)
+/MaskDINO
+/Mask2Former
+
+# Pretrained weights (수백 MB)
+/checkpoints/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -243,3 +250,5 @@ scripts/augmentation/reference_images/
 
 # Gemini 증강 진행상황 추적 (런타임 상태, 재현 불필요)
 scripts/augmentation/progress_*.json
+# Model checkpoints (large binary files)
+checkpoints/

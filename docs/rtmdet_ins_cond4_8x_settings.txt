@@ -1,0 +1,34 @@
+RTMDet-Ins cond4_8x 학습 설정
+
+[환경]
+- 모델: RTMDet-Ins (mmdet)
+- 서버/GPU: ahnbi3 / V100 32GB × 1
+- Pretrained: COCO (rtmdet-ins_s_8xb32-300e_coco)
+
+[하이퍼파라미터]
+- Optimizer: AdamW (weight_decay=0.05)
+- Learning rate: 1e-4 (0.0001)
+- Batch size: 4 (train), 5 (val)
+- Max epochs: 200
+- Val interval: 5 epoch
+- Patience: 10 (early stopping)
+- Seed: 42
+- num_classes: 3 (Inclusoes, Dirty, impurities)
+
+[데이터]
+- 조건: cond4_8x (원본 20 + GenAI 125 + 전통 1,160 = 1,305/cls × 3cls)
+
+[학습]
+- 학습 시간: 약 9시간
+- 종료: epoch 50 (early stopping)
+
+[결과 - segm 기준 ×100]
+- segm_mAP: 4.10
+- segm_mAP50: 8.50
+- segm_mAP75: 3.30
+- bbox_mAP: 9.10
+
+[Per-class precision]
+- Inclusoes: 2.6%
+- Dirty: 9.6%
+- impurities: 0.0% (학습 실패)

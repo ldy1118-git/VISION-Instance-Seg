@@ -9,7 +9,7 @@ from pathlib import Path
 # 경로 설정
 # ============================================================
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # training/ 상위 = 프로젝트 루트
-DATA_ROOT = Path('/home/jjh0709/gitrepo/VISION-Instance-Seg')  # 데이터 원본 경로
+DATA_ROOT = PROJECT_ROOT  # ahnbi3 이전 2026-07-15: 데이터/코드/체크포인트 통합
 DATA_DIR = DATA_ROOT / 'data'
 DATA_AUG_DIR = DATA_ROOT / 'data_augmented'
 RESULTS_DIR = PROJECT_ROOT / 'results'
@@ -19,8 +19,11 @@ EVAL_DIR = RESULTS_DIR / 'evaluation'
 REPORTS_DIR = RESULTS_DIR / 'reports'
 
 # 외부 레포지토리 경로
-MASKDINO_REPO = PROJECT_ROOT.parent / 'MaskDINO'
-MASK2FORMER_REPO = PROJECT_ROOT.parent / 'Mask2Former'
+MASKDINO_REPO = PROJECT_ROOT / 'MaskDINO'
+MASK2FORMER_REPO = PROJECT_ROOT / 'Mask2Former'
+
+# 외부 pretrained weights (Git 추적 안 함 — .gitignore: /checkpoints/)
+CHECKPOINTS_DIR = PROJECT_ROOT / 'checkpoints'
 
 # ============================================================
 # 카테고리 정의
@@ -231,9 +234,19 @@ MODELS = {
         "framework": "detectron2",
         "display_name": "Mask2Former",
         "config": "maskformer2_R50_bs16_50ep.yaml",
-        "weights": "detectron2://ImageNetPretrained/torchvision/R-50.pkl",
+        # Mask2Former COCO pretrained 전체 ckpt (R50 instance seg, 43.7 mask AP)
+        # ImageNet backbone만으론 3-class fine-tuning 수렴 불가(v1~v3 실패 입증)
+        "weights": str(CHECKPOINTS_DIR / "mask2former" / "model_final_3c8ec9.pkl"),
         "requires_repo": "Mask2Former",
-        "hyperparams": {"lr": 1e-4, "batch_size": 4},  # AdamW fine-tuning (Mask2Former 기본값)
+        # ldy1118 MaskDINO v3-lifeai 레시피 준용:
+        # lr=5e-5, cosine, AMP off, warmup_iters=4000, grad clip 0.01 (어댑터 내부)
+        "hyperparams": {
+            "lr": 5e-5,
+            "batch_size": 4,
+            "lr_scheduler": "cosine",
+            "amp_enabled": False,
+            "warmup_iters": 4000,
+        },
     },
     "cascade_rcnn": {
         "framework": "mmdet",
