@@ -112,7 +112,6 @@ git push origin feat/model/mask-rcnn
 ```
 VISION-Instance-Seg/
 │
-├── CLAUDE.md                    ← Claude Code 자동 인식
 ├── TEAMWORK.md                  ← 이 파일 (팀 협업 가이드)
 ├── README.md                    ← 프로젝트 소개
 ├── RULE.md                      ← 세부 규칙 (미작성 시 추가 예정)
@@ -289,7 +288,6 @@ git checkout dev
 git checkout -b feat/model/mask-rcnn
 
 # 3. 필수 문서 읽기
-#    - CLAUDE.md (프로젝트 컨텍스트)
 #    - TEAMWORK.md (이 파일)
 #    - docs/experiment_plan.md (실험 계획)
 #    - progress.md (현재 진행 상황)

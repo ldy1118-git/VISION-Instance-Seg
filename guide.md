@@ -324,7 +324,7 @@ python scripts/augmentation/traditional_augment.py \
 ### 트래킹 대상 (커밋)
 
 ```
-CLAUDE.md, guide.md, progress.md, lifeai_claude.md
+guide.md, progress.md
 labeling_server/app.py
 labeling_server/templates/annotation_template.html
 scripts/augmentation/traditional_augment.py
@@ -349,7 +349,7 @@ wandb/, mlruns/     ← 실험 추적
 ```bash
 cd /home/jjh0709/gitrepo/VISION-Instance-Seg
 
-git add CLAUDE.md progress.md guide.md lifeai_claude.md
+git add progress.md guide.md
 git add labeling_server/app.py
 git add labeling_server/templates/annotation_template.html
 git add scripts/augmentation/traditional_augment.py
